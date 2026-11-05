@@ -1,0 +1,14 @@
+extends:
+  - spectral:oas
+rules:
+  operation-operationId: error
+  operation-success-response: error
+  operation-id-camel-case:
+    description: Every operationId is camelCase.
+    message: '{{value}} is not camelCase.'
+    severity: error
+    given: $.paths[*][get,put,post,delete,options,head,patch,trace].operationId
+    then:
+      function: casing
+      functionOptions:
+        type: camel

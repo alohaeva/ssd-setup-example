@@ -1,0 +1,91 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+stages:
+  - check
+  - contract
+
+default:
+  image: node:24
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+
+lint:
+  stage: check
+  script:
+    - npm run lint
+
+typecheck:
+  stage: check
+  script:
+    - npm run typecheck
+
+test:
+  stage: check
+  script:
+    - npm run test
+
+test-tooling:
+  stage: check
+  script:
+    - npm run test:tooling
+
+spec-check:
+  stage: check
+  script:
+    - npm run spec:check
+
+contracts-lint:
+  stage: contract
+  script:
+    - npm run contracts:lint
+
+# Fails the merge request when contracts/openapi.yaml breaks clients of the target branch's contract.
+# For an intended breaking change, add the api-breaking-approved label to the merge request.
+# Adding a label does not re-run anything: start a new pipeline afterwards so this job is skipped.
+api-breaking-changes:
+  stage: contract
+  variables:
+    OASDIFF_VERSION: "1.11.7"
+  before_script: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_LABELS =~ /(^|,)api-breaking-approved(,|$)/
+      when: never
+    - changes:
+        - contracts/openapi.yaml
+  script:
+    - curl -fsSL https://raw.githubusercontent.com/oasdiff/oasdiff/main/install.sh | version=$OASDIFF_VERSION sh
+    - git fetch --depth=1 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - |
+      if git cat-file -e FETCH_HEAD:contracts/openapi.yaml 2>/dev/null; then
+        git show FETCH_HEAD:contracts/openapi.yaml > base-openapi.yaml
+        oasdiff breaking base-openapi.yaml contracts/openapi.yaml --fail-on ERR
+      else
+        echo "contracts/openapi.yaml does not exist on the target branch: nothing to compare."
+      fi
+
+api-fuzz:
+  stage: contract
+  script:
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+    - node src/main.ts &
+    - |
+      for attempt in $(seq 1 30); do
+        curl -fsS http://127.0.0.1:3000/health > /dev/null 2>&1 && break
+        sleep 1
+      done
+    - curl -fsS http://127.0.0.1:3000/health
+    - uvx schemathesis@4.32.7 run contracts/openapi.yaml --url http://127.0.0.1:3000

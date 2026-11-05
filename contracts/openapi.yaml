@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info:
+  title: sdd-setup-example
+  version: 0.1.0
+  description: HTTP contract for the service. Changes only when a spec's design declares them.
+  contact:
+    name: Service maintainers
+    url: https://example.com/support
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local development server
+tags:
+  - name: health
+    description: Service liveness
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Report service health
+      description: Returns 200 with status ok while the service is able to answer requests.
+      tags:
+        - health
+      responses:
+        '200':
+          description: The service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          const: ok
+      additionalProperties: false

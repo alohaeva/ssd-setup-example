@@ -1,0 +1,9 @@
+node_modules/
+.npm/
+.env
+.env.*
+.claude/settings.local.json
+base-openapi.yaml
+.schemathesis/
+.hypothesis/
+.idea/

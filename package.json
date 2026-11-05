@@ -1,0 +1,28 @@
+{
+  "name": "sdd-setup-example",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Node.js HTTP service developed through spec-driven phases",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "dev": "node --watch src/main.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:tooling": "node --test \"scripts/test/*.test.mjs\"",
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "spec:check": "node scripts/spec-check.mjs",
+    "contracts:lint": "spectral lint contracts/openapi.yaml --fail-severity=warn",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run test:tooling && npm run spec:check && npm run contracts:lint"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.5",
+    "@stoplight/spectral-cli": "^6.17.0",
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2"
+  }
+}
